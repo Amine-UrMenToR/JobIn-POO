@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto h-[calc(100vh-12rem)] flex flex-col">
+    <!-- Header -->
+    <div class="bg-white rounded-t-lg shadow-sm border-b px-6 py-4 flex justify-between items-center">
+        <div>
+            <h3 class="text-xl font-bold text-gray-800">{{ other_user.username }}</h3>
+            <span class="text-sm text-gray-500 capitalize">{{ other_user.role }}</span>
+        </div>
+        <a href="{{ url_for('chat.index') }}" class="text-sm text-blue-600 hover:text-blue-800">&larr; Back to List</a>
+    </div>
+
+    <!-- Messages Area -->
+    <div class="flex-grow bg-white overflow-y-auto p-6 space-y-4 shadow-sm" id="messages-container">
+        {% if messages %}
+        {% for msg in messages %}
+        <div class="flex {% if msg.sender_id == current_user.id %}justify-end{% else %}justify-start{% endif %}">
+            <div class="max-w-[70%] rounded-lg px-4 py-2 
+                        {% if msg.sender_id == current_user.id %}
+                            bg-blue-600 text-white rounded-br-none
+                        {% else %}
+                            bg-gray-100 text-gray-800 rounded-bl-none
+                        {% endif %}">
+                <p>{{ msg.body }}</p>
+                <p class="text-xs opacity-75 mt-1 text-right">{{ msg.timestamp.strftime('%H:%M') }}</p>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="text-gray-400 text-center text-sm py-10">No messages yet. Say hello!</p>
+        {% endif %}
+    </div>
+
+    <!-- Input Area -->
+    <div class="bg-white rounded-b-lg shadow-md border-t p-4">
+        <form action="{{ url_for('chat.room', user_id=other_user.id) }}" method="POST" class="flex gap-4">
+            <input type="text" name="body" required autofocus autocomplete="off" placeholder="Type your message..."
+                class="flex-grow px-4 py-2 border rounded-full focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+            <button type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white rounded-full p-2 w-12 h-12 flex items-center justify-center transition shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                    stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                </svg>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Scroll to bottom on load
+    const container = document.getElementById('messages-container');
+    container.scrollTop = container.scrollHeight;
+</script>
+{% endblock %}

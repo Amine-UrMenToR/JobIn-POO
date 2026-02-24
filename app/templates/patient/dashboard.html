@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <!-- Booking Form -->
+    <!-- Available Slots -->
+    <div class="md:col-span-1">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden h-full">
+            <div class="bg-blue-600 px-6 py-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-white">Available Appointments</h2>
+                    <a href="{{ url_for('patient.calendar') }}"
+                        class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded text-sm">
+                        View Calendar
+                    </a>
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[600px]">
+                {% if slots %}
+                <div class="space-y-4">
+                    {% for slot in slots %}
+                    <div class="border rounded-lg p-4 bg-blue-50 border-blue-200">
+                        <div class="mb-2">
+                            <div class="font-bold text-gray-800">{{ slot.start_time.strftime('%Y-%m-%d') }}</div>
+                            <div class="text-sm text-gray-600">
+                                {{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}
+                            </div>
+                            <div class="text-xs text-blue-600 font-semibold mt-1">Dr. {{ slot.doctor.username }}</div>
+                        </div>
+                        <form action="{{ url_for('patient.book_appointment', slot_id=slot.id) }}" method="POST">
+                            <input type="text" name="reason" placeholder="Reason (Optional)"
+                                class="w-full mb-2 px-3 py-1 text-sm border rounded focus:outline-none focus:border-blue-500">
+                            <button type="submit"
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded text-sm transition">
+                                Book Now
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-gray-500 text-center">No available slots at the moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- My Appointments -->
+    <div class="md:col-span-2">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden h-full">
+            <div class="bg-gray-100 px-6 py-4 border-b">
+                <h3 class="text-xl font-bold text-gray-800">My Appointments</h3>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[600px]">
+                {% if appointments %}
+                <div class="space-y-4">
+                    {% for appointment in appointments %}
+                    <div class="border rounded-lg p-4 flex justify-between items-center 
+                                {% if appointment.status == 'accepted' %}border-green-500 bg-green-50
+                                {% elif appointment.status == 'rejected' %}border-red-500 bg-red-50
+                                {% else %}border-yellow-500 bg-yellow-50{% endif %}">
+                        <div>
+                            <div class="font-bold text-lg text-gray-800">{{ appointment.date_time.strftime('%Y-%m-%d
+                                %H:%M') }}</div>
+                            <div class="text-sm text-gray-600">{{ appointment.reason or 'No reason provided' }}</div>
+                            {% if appointment.doctor %}
+                            <div class="text-xs text-gray-500 mt-1">Doctor: Dr. {{ appointment.doctor.username }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="px-3 py-1 rounded-full text-sm font-semibold capitalize
+                                    {% if appointment.status == 'accepted' %}bg-green-200 text-green-800
+                                    {% elif appointment.status == 'rejected' %}bg-red-200 text-red-800
+                                    {% else %}bg-yellow-200 text-yellow-800{% endif %}">
+                            {{ appointment.status }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-gray-500 text-center py-8">No appointments yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

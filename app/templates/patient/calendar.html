@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/fullcalendar.min.js') }}"></script>
+
+<div class="max-w-6xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Book Appointment</h2>
+        <a href="{{ url_for('patient.dashboard') }}" class="text-blue-600 hover:text-blue-800">Back to Dashboard</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <div id='calendar'></div>
+    </div>
+</div>
+
+<!-- Modal for Booking Slots -->
+<div id="bookingModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg leading-6 font-bold text-gray-900" id="modalDateTitle">Available Slots</h3>
+            <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">&times;</button>
+        </div>
+
+        <div id="slotsContainer" class="space-y-3 max-h-60 overflow-y-auto">
+            <!-- Slots will be injected here -->
+            <p class="text-center text-gray-500">Loading...</p>
+        </div>
+
+        <div class="mt-4 text-right">
+            <button onclick="closeModal()"
+                class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded focus:outline-none">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,listWeek'
+            },
+            events: '/patient/api/availability', // Aggregate availability events
+            eventClick: function (info) {
+                // When an event is clicked, fetch slots for that date/range
+                // The event ID could be the date or we use the start date
+                var dateStr = info.event.startStr.split('T')[0];
+                openBookingModal(dateStr);
+            }
+        });
+        calendar.render();
+    });
+
+    function openBookingModal(dateStr) {
+        document.getElementById('modalDateTitle').innerText = 'Slots for ' + dateStr;
+        document.getElementById('bookingModal').classList.remove('hidden');
+        var container = document.getElementById('slotsContainer');
+        container.innerHTML = '<p class="text-center text-gray-500">Loading...</p>';
+
+        // Fetch slots for this date
+        fetch('/patient/api/slots?date=' + dateStr)
+            .then(response => response.json())
+            .then(data => {
+                container.innerHTML = '';
+                if (data.length === 0) {
+                    container.innerHTML = '<p class="text-center text-gray-500">No available slots for this date.</p>';
+                    return;
+                }
+
+                data.forEach(slot => {
+                    var div = document.createElement('div');
+                    div.className = 'border rounded p-3 hover:bg-blue-50 transition cursor-pointer flex justify-between items-center';
+                    div.innerHTML = `
+                        <div>
+                            <div class="font-bold text-gray-800">${slot.start_time} - ${slot.end_time}</div>
+                            <div class="text-xs text-blue-600">Dr. ${slot.doctor_name}</div>
+                        </div>
+                        <form action="/patient/book/${slot.id}" method="POST">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-1 px-3 rounded">
+                                Book
+                            </button>
+                        </form>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+    }
+
+    function closeModal() {
+        document.getElementById('bookingModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}
